@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["docs/Ricochet.apk", ".github/workflows/apk-test.yml"]
+    paths: ["docs/Ricochet.apk", ".github/workflows/apk-test.yml", "tools/emulator_test.sh"]
 
 permissions:
   contents: write
