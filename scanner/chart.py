@@ -1,4 +1,4 @@
-"""Draws the 1-hour chart sent to Telegram: candles, MA8 (yellow), MA33 (pink), touch and level lines."""
+"""Draws the 15m or 1h chart sent to Telegram: candles, MA8 (yellow), MA33 (pink), touch and level lines."""
 import io
 import time
 import matplotlib
@@ -8,7 +8,7 @@ from matplotlib.collections import LineCollection, PolyCollection
 import numpy as np
 from rules import sma
 
-BG, UP, DN, TX, GR = '#1F2630', '#2EBD85', '#F6465D', '#EAECEF', '#2B3139'
+BG, UP, DN, TX, GR = '#000000', '#0ECB81', '#F6465D', '#EAECEF', '#1B1F24'
 
 
 def fmt(x):
@@ -61,7 +61,7 @@ def draw(k, s, bars=110):
     tk = np.arange(n % 24, n, 24)
     av.set_xticks(tk, [time.strftime('%d %b %H:%M', time.gmtime(v[i, 0] / 1000 + 19800)) for i in tk])
     fig.text(.03, .955, f"{s['base']}/USDT", color=TX, fontsize=19, weight='bold', va='center')
-    fig.text(.87, .955, 'Binance Spot · 1h · IST', color='#848E9C', fontsize=10, ha='right', va='center')
+    fig.text(.87, .955, f"Binance Spot · {'15m' if s['tf'] == 15 else '1h'} · IST", color='#848E9C', fontsize=10, ha='right', va='center')
     fig.text(.03, .905, f'MA(8): {fmt(m8[-1])}', color='#F0B90B', fontsize=11, va='center')
     fig.text(.25, .905, f'MA(33): {fmt(m33[-1])}', color='#E040AA', fontsize=11, va='center')
     buf = io.BytesIO()

@@ -16,15 +16,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Send the newest setup to Telegram
+      - name: Send the newest 15m and 1h setups to Telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_15M: ${{ secrets.TELEGRAM_CHAT_ID_15M }}
         run: |
           cd scanner && python - <<'P'
           import sys, time, requests, scan
-          s = requests.get('https://raw.githubusercontent.com/cryptopump1988/ricochet/data/setups.json', timeout=30).json()['setups'][0]
-          ok = scan.telegram(s, scan.candles(s['base'] + 'USDT', int(time.time() * 1000)))
+          d = requests.get('https://raw.githubusercontent.com/cryptopump1988/ricochet/data/setups.json', timeout=30).json()['setups']
+          two = [next(s for s in d if s['tf'] == tf) for tf in (15, 60)]
+          ok = all([scan.telegram(s, scan.candles(s['base'] + 'USDT', int(time.time() * 1000), s['tf'])) for s in two])
           print('sent' if ok else 'NOT sent: check the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets')
           sys.exit(0 if ok else 1)
           P

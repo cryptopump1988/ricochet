@@ -1,16 +1,19 @@
-"""MA8 / MA33 setup rules on 1-hour candles. Used by both the live scanner and the backtest.
+"""MA8 / MA33 setup rules for 15-minute and 1-hour candles. Used by both the live scanner and the backtest.
 
 Candles k: rows of [open_time_ms, open, high, low, close, quote_volume], closed candles only.
 scan(k) walks every candle once and returns events; the live scanner acts on events of the last candle.
 
 RETEST    MA8 crosses above MA33 after a downtrend, price runs away from MA33, comes back and touches it.
 PULLBACK  price pumped 50% / 100% / 150%+ and comes down to MA33 for the first time since the high.
-Each setup has two stages: TOUCH (price is at MA33) and BOUNCE (an hourly candle closes green, back above MA33).
+Each setup has two stages: TOUCH (price is at MA33) and BOUNCE (a candle closes green, back above MA33).
 """
 import numpy as np
 
 P = dict(fast=8, slow=33, tol_min=0.010, tol_atr=0.35, tol_max=0.03, below=14, run=0.02, life=72,
          pump_win=72, pump_life=168, confirm=8, fail=0.03)
+# 15m candles are smaller, so a touch must be closer. Pumps are still measured over days, not candles.
+P15 = dict(P, tol_min=0.005, tol_max=0.02, run=0.012, pump_win=192, pump_life=288, fail=0.02)
+RULES = {60: P, 15: P15}
 
 
 def sma(x, n):

@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF181A20);
+        web.setBackgroundColor(0xFF000000);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -81,8 +81,8 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        web.evaluateJavascript("(function(){var s=document.getElementById('sh'),c=document.getElementById('ch');"
-                + "if(s&&!s.hidden){s.hidden=true;return 1}if(c&&!c.hidden){document.getElementById('back').click();return 1}return 0})()", new android.webkit.ValueCallback<String>() {
+        web.evaluateJavascript("(function(){var c=document.getElementById('ch');"
+                + "if(c&&!c.hidden){document.getElementById('back').click();return 1}return 0})()", new android.webkit.ValueCallback<String>() {
             @Override public void onReceiveValue(String v) { if (!"1".equals(v)) moveTaskToBack(true); }
         });
     }
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         public String prefs() {
             SharedPreferences p = Alerts.prefs(MainActivity.this);
             StringBuilder sb = new StringBuilder("{");
-            for (String k : Alerts.KEYS) sb.append(sb.length() > 1 ? "," : "").append('"').append(k).append("\":").append(p.getBoolean(k, true));
+            for (String k : Alerts.KEYS) sb.append(sb.length() > 1 ? "," : "").append('"').append(k).append("\":").append(p.getBoolean(k, Alerts.on(k)));
             return sb.append("}").toString();
         }
 
@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void test() { Alerts.test(MainActivity.this); }
+        public void testTone(int tf) { Alerts.test(MainActivity.this, tf); }
 
         @JavascriptInterface
         public void battery() {

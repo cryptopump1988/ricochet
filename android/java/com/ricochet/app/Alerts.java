@@ -15,6 +15,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.media.AudioAttributes;
 import android.os.Build;
 
 import org.json.JSONArray;
@@ -31,41 +32,59 @@ import java.util.Set;
 /** Reads the scanner's setups.json and shows a notification, with an MA8/MA33 chart, for each new spot setup. */
 final class Alerts {
     static final String DATA = "https://raw.githubusercontent.com/cryptopump1988/ricochet/data/setups.json";
-    static final String KLINES = "https://data-api.binance.vision/api/v3/klines?interval=1h&limit=133&symbol=";
-    static final String CH = "setups";
-    static final String[] KEYS = {"retest", "pullback", "touch", "bounce", "early"};
+    static final String KLINES = "https://data-api.binance.vision/api/v3/klines?limit=133&interval=";
+        static final String[] KEYS = {"t60", "b60", "early", "t15", "b15"};
     static final long HOUR = 3600000L;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("p", Context.MODE_PRIVATE); }
 
-    /** The scan is published about a minute after each hour. Look at :02, then :12 and :32 as backups. */
+    /** 15m bounce alerts start switched off, because there are many of them. */
+    static boolean on(String key) { return !key.equals("b15"); }
+
+    /** Scans are published about 30 seconds after each quarter hour. Look one minute after it, and again five minutes later. */
     static void schedule(Context c) {
-        long now = System.currentTimeMillis(), next = Long.MAX_VALUE;
-        // India is UTC+5:30, but Binance hours are UTC hours, so the minutes are counted on the UTC clock.
-        for (long m : new long[]{2, 12, 32, 62}) {
-            long t = now / HOUR * HOUR + m * 60000L;
-            if (t > now + 5000) next = Math.min(next, t);
-        }
+        long now = System.currentTimeMillis(), q = 15 * 60000L, base = now / q * q, next = Long.MAX_VALUE;
+        for (long t : new long[]{base + 60000L, base + 6 * 60000L, base + q + 60000L}) if (t > now + 5000) next = Math.min(next, t);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, Tick.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi);
+        try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi); }
+        catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi); }
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == 1) return;
         js.schedule(new JobInfo.Builder(1, new ComponentName(c, CheckJob.class)).setPeriodic(15 * 60000L)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
     }
 
-    /** NotificationChannel arrived in Android 8 and the build uses the Android 6 library, so it is reached by reflection. */
+    static String ch(int tf) { return tf == 15 ? "tf15" : "tf60"; }
+
+    static android.net.Uri tone(Context c, int tf) {
+        return android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + (tf == 15 ? R.raw.tone_15m : R.raw.tone_1h));
+    }
+
+    static final AudioAttributes AUDIO = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+
+    /**
+     * One channel per timeframe, each with its own tone and vibration.
+     * NotificationChannel arrived in Android 8 and the build uses the Android 6 library, so it is reached by reflection.
+     */
     static void channel(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
             Class<?> k = Class.forName("android.app.NotificationChannel");
-            Object ch = k.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH, "MA33 setups", 4);
-            k.getMethod("enableVibration", boolean.class).invoke(ch, true);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationManager.class.getMethod("createNotificationChannel", k).invoke(nm, ch);
+            for (int tf : new int[]{15, 60}) {
+                Object ch = k.getConstructor(String.class, CharSequence.class, int.class).newInstance(ch(tf), tf == 15 ? "15 min setups" : "1 hour setups", 4);
+                k.getMethod("setSound", android.net.Uri.class, AudioAttributes.class).invoke(ch, tone(c, tf), AUDIO);
+                k.getMethod("enableVibration", boolean.class).invoke(ch, true);
+                k.getMethod("setVibrationPattern", long[].class).invoke(ch, (Object) vibration(tf));
+                NotificationManager.class.getMethod("createNotificationChannel", k).invoke(nm, ch);
+            }
+            NotificationManager.class.getMethod("deleteNotificationChannel", String.class).invoke(nm, "setups");
         } catch (Exception ignored) { }
     }
+
+    static long[] vibration(int tf) { return tf == 15 ? new long[]{0, 90, 70, 90} : new long[]{0, 400, 150, 400}; }
 
     static void checkAsync(Context c, final Runnable done) {
         final Context a = c.getApplicationContext();
@@ -81,36 +100,45 @@ final class Alerts {
         int main = a.length(), more = 0;
         for (int i = 0; i < e.length(); i++) a.put(e.getJSONObject(i));
         SharedPreferences p = prefs(c);
-        Set<String> seen = new HashSet<>(p.getStringSet("seen", new HashSet<String>())), keep = new HashSet<>();
-        boolean first = !p.contains("seen");
+        Set<String> seen = new HashSet<>(p.getStringSet("seen2", new HashSet<String>())), keep = new HashSet<>();
+        boolean first = !p.contains("seen2");
         long now = System.currentTimeMillis();
         int shown = 0;
         for (int i = 0; i < a.length(); i++) {
             JSONObject s = a.getJSONObject(i);
             boolean early = i >= main;
+            int tf = s.optInt("tf", 60);
+            if (early && tf == 15) continue;
             String key = s.getString("id") + "|" + (early ? "EARLY" : s.getString("stage"));
             keep.add(key);
             boolean bounce = !early && s.getString("stage").equals("BOUNCE");
+            // Touch and bounce can arrive together. With bounce alerts off, still report the touch.
+            String touchKey = s.getString("id") + "|TOUCH";
+            if (bounce) keep.add(touchKey);
+            String pref = early ? "early" : (bounce ? "b" : "t") + tf;
+            if (bounce && !p.getBoolean(pref, on(pref))) { bounce = false; key = touchKey; pref = "t" + tf; }
             long ts = bounce ? s.getLong("bounce_ts") : s.getLong("touch_ts");
-            // ts is the candle's open time, so a candle that has just closed is one hour old
-            if (first || seen.contains(key) || now - ts > 5 * HOUR || s.optBoolean("closed")) continue;
-            if (early && !p.getBoolean("early", true)) continue;
-            if (!early && !p.getBoolean(bounce ? "bounce" : "touch", true) || !early && !p.getBoolean(s.getString("kind").equals("RETEST") ? "retest" : "pullback", true)) continue;
+            // ts is the candle's open time, so a candle that has just closed is one candle old
+            if (first || seen.contains(key) || now - ts > (tf == 15 ? 75 * 60000L : 5 * HOUR) || s.optBoolean("closed")) continue;
+            if (!p.getBoolean(pref, on(pref))) continue;
             if (shown++ < 10) show(c, s, bounce); else more++;
         }
-        if (more > 0) post(c, 8, more + " more setups this hour", "Open Ricochet to see them all.", null, null);
-        p.edit().putStringSet("seen", keep).apply();
+        if (more > 0) post(c, 8, 60, more + " more setups", "Open Ricochet to see them all.", null, null);
+        p.edit().putStringSet("seen2", keep).apply();
     }
 
-    static void test(Context c) {
+    /** Shows the newest setup of one timeframe, with that timeframe's tone. */
+    static void test(Context c, final int tf) {
         final Context a = c.getApplicationContext();
         new Thread() { @Override public void run() {
             try {
-                JSONObject s = new JSONObject(get(DATA + "?t=" + System.currentTimeMillis())).getJSONArray("setups").getJSONObject(0);
-                show(a, s, s.getString("stage").equals("BOUNCE"));
-            } catch (Exception e) {
-                post(a, 7, "Ricochet alerts are on", "Couldn't load a setup right now, but notifications work.", null, null);
-            }
+                JSONArray all = new JSONObject(get(DATA + "?t=" + System.currentTimeMillis())).getJSONArray("setups");
+                for (int i = 0; i < all.length(); i++) {
+                    JSONObject s = all.getJSONObject(i);
+                    if (s.optInt("tf", 60) == tf) { show(a, s, s.getString("stage").equals("BOUNCE")); return; }
+                }
+            } catch (Exception ignored) { }
+            post(a, 7, tf, (tf == 15 ? "15 min" : "1 hour") + " alerts are on", "This is the tone you'll hear.", null, null);
         } }.start();
     }
 
@@ -122,23 +150,25 @@ final class Alerts {
 
     static void show(Context c, JSONObject s, boolean bounce) throws Exception {
         String base = s.getString("base"), what = s.getString("kind").equals("RETEST") ? "MA33 retest" : s.getInt("tier") + "%+ pump back at MA33";
-        String title = (s.optBoolean("early") ? "Early: " : "") + base + "/USDT " + (bounce ? "bounced off MA33" : "is touching MA33");
+        int tf = s.optInt("tf", 60);
+        String title = (tf == 15 ? "15 min: " : "1 hour: ") + (s.optBoolean("early") ? "early, " : "") + base + "/USDT " + (bounce ? "bounced off MA33" : "is touching MA33");
         String text = what + ". Entry " + f(s.getDouble("entry")) + ", stop " + f(s.getDouble("stop")) + ", T1 " + f(s.getDouble("t1"));
         Bitmap b = null;
-        try { b = chart(new JSONArray(get(KLINES + base + "USDT")), s.getLong("touch_ts")); } catch (Throwable ignored) { }
-        post(c, s.getString("id").hashCode(), title, text, b, s.getString("id"));
+        try { b = chart(new JSONArray(get(KLINES + (tf == 15 ? "15m" : "1h") + "&symbol=" + base + "USDT")), s.getLong("touch_ts")); } catch (Throwable ignored) { }
+        post(c, s.getString("id").hashCode(), tf, title, text, b, s.getString("id"));
     }
 
-    static void post(Context c, int id, String title, String text, Bitmap b, String setup) {
+    static void post(Context c, int id, int tf, String title, String text, Bitmap b, String setup) {
         channel(c);
         Intent in = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (setup != null) in.putExtra("setup", setup);
         PendingIntent pi = PendingIntent.getActivity(c, id, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder n = new Notification.Builder(c).setSmallIcon(R.drawable.ic_stat).setColor(0xFF2EBD85).setContentTitle(title)
-                .setContentText(text).setAutoCancel(true).setContentIntent(pi).setShowWhen(true).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+        Notification.Builder n = new Notification.Builder(c).setSmallIcon(R.drawable.ic_stat).setColor(0xFFF0B90B).setContentTitle(title)
+                .setContentText(text).setAutoCancel(true).setContentIntent(pi).setShowWhen(true).setPriority(Notification.PRIORITY_HIGH)
+                .setSound(tone(c, tf), AUDIO).setVibrate(vibration(tf));
         if (b != null) n.setLargeIcon(b).setStyle(new Notification.BigPictureStyle().bigPicture(b).setSummaryText(text));
         else n.setStyle(new Notification.BigTextStyle().bigText(text));
-        if (Build.VERSION.SDK_INT >= 26) try { Notification.Builder.class.getMethod("setChannelId", String.class).invoke(n, CH); } catch (Exception ignored) { }
+        if (Build.VERSION.SDK_INT >= 26) try { Notification.Builder.class.getMethod("setChannelId", String.class).invoke(n, ch(tf)); } catch (Exception ignored) { }
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, n.build());
     }
 
@@ -151,12 +181,12 @@ final class Alerts {
         for (int i = from; i < n; i++) { lo = Math.min(lo, Math.min(l[i], b[i])); hi = Math.max(hi, Math.max(h[i], b[i])); }
         double pad = (hi - lo) * .08 + 1e-12; lo -= pad; hi += pad;
         Bitmap bm = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-        Canvas g = new Canvas(bm); g.drawColor(0xFF1F2630);
+        Canvas g = new Canvas(bm); g.drawColor(0xFF000000);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         float w = (W - 20f) / m; double sc = H / (hi - lo);
         for (int i = from; i < n; i++) {
             float x = 10 + (i - from + .5f) * w;
-            p.setColor(cl[i] >= o[i] ? 0xFF2EBD85 : 0xFFF6465D);
+            p.setColor(cl[i] >= o[i] ? 0xFF0ECB81 : 0xFFF6465D);
             g.drawRect(x - 1, (float) ((hi - h[i]) * sc), x + 1, (float) ((hi - l[i]) * sc) + 1, p);
             g.drawRect(x - w * .34f, (float) ((hi - Math.max(o[i], cl[i])) * sc), x + w * .34f, (float) ((hi - Math.min(o[i], cl[i])) * sc) + 2, p);
         }

@@ -34,10 +34,11 @@ jobs:
             git -C data -c user.name=ricochet -c user.email=ricochet@users.noreply.github.com commit -q --allow-empty -m start; }
           git -C data config user.name ricochet
           git -C data config user.email ricochet@users.noreply.github.com
-      - name: Scan every hour
+      - name: Scan every 15 minutes
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_15M: ${{ secrets.TELEGRAM_CHAT_ID_15M }}
           OUT: ${{ github.workspace }}/data
         run: python -u scanner/scan.py
       - name: Start the next run
