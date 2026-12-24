@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: scanner
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}   # new scanner code takes over at once
 
 jobs:
   scan:

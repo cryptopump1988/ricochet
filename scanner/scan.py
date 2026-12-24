@@ -130,6 +130,7 @@ def find(K, last, hours):
                 base_vol = np.median(k[max(0, st - 51):max(1, st - 3), 5]) + 1
                 drop = 1 - k[max(0, st - 24):st + 1, 3].min() / k[max(0, st - 96):max(1, st), 2].max()
                 if k[max(0, st - 3):st + 3, 5].max() / base_vol >= 2.5 and drop >= 0.09 and k[max(0, i - 23):i + 1, 5].sum() >= 300_000:
+                    s['early'] = True
                     early.append(s)
     key = lambda s: -max(s['touch_ts'], s.get('bounce_ts', 0))
     n = min(TOP, int((R[-1] > 0).sum()))
@@ -144,14 +145,17 @@ def title(s):
 
 def caption(s):
     b = s['stage'] == 'BOUNCE'
+    early = s.get('early')
     head = ('🟢 <b>BOUNCE CONFIRMED</b>' if b else '🎯 <b>TOUCHING MA33</b>') + f" · <b>{s['base']}/USDT</b> (Spot)"
+    if early:
+        head = f"👀 <b>EARLY</b> · <b>{s['base']}/USDT</b> (Spot) is touching MA33"
     why = ('MA8 crossed above MA33, price came back and retested MA33.' if s['kind'] == 'RETEST'
            else f"Pumped {s['gain']:.0f}% and has now come down to MA33.")
     ln = [head, title(s), '', why]
     if b:
         ln.append(f"Hourly candle closed green back above MA33 at {fmt(s['bounce_price'])}.")
     ln += ['', f"Price: {fmt(s['last'])} · MA33 at touch: {fmt(s['ma33'])}",
-           f"24h: {s['chg']:+.1f}%" + (f" · gainer rank #{s['rank']}" if s['rank'] else ''),
+           f"24h: {s['chg']:+.1f}%" + (f" · gainer rank #{s['rank']}" if s['rank'] else '') + (' · not in the top 15 yet' if early else ''),
            '', f"Entry (touch): {fmt(s['entry'])}", f"Stop: {fmt(s['stop'])} (-{s['risk']}%)",
            f"Targets: {fmt(s['t1'])} / {fmt(s['t2'])} / {fmt(s['t3'])}"]
     if b and s['status'][0] == 'T':
@@ -203,6 +207,11 @@ def run_once(old):
             if fresh and not first and not (stage == 'T' and s.get('bounce_ts')) and not s['closed']:
                 print('ALERT', key, 'telegram' if telegram(s, K[s['base']]) else 'app only', flush=True)
             done.add(key)
+    for s in reversed(early[:60]):               # early coins: one alert, at the touch
+        key = f"{s['id']}-T"
+        if key not in done and last - s['touch_ts'] <= 2 * HOUR and not first and not s['closed']:
+            print('EARLY', key, 'telegram' if telegram(s, K[s['base']]) else 'app only', flush=True)
+        done.add(key)
     ids = {s['id'] for s in alerts}
     keep = [s for s in old.get('setups', []) if s['id'] not in ids and now - s['touch_ts'] < 30 * 24 * HOUR]
     return dict(updated=now, candle=last, coins=len(K), top=top, setups=alerts + keep, early=early[:60],

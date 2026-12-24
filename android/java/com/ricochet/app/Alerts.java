@@ -33,7 +33,7 @@ final class Alerts {
     static final String DATA = "https://raw.githubusercontent.com/cryptopump1988/ricochet/data/setups.json";
     static final String KLINES = "https://data-api.binance.vision/api/v3/klines?interval=1h&limit=133&symbol=";
     static final String CH = "setups";
-    static final String[] KEYS = {"retest", "pullback", "touch", "bounce"};
+    static final String[] KEYS = {"retest", "pullback", "touch", "bounce", "early"};
     static final long HOUR = 3600000L;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("p", Context.MODE_PRIVATE); }
@@ -76,7 +76,10 @@ final class Alerts {
     }
 
     static synchronized void check(Context c) throws Exception {
-        JSONArray a = new JSONObject(get(DATA + "?t=" + System.currentTimeMillis())).getJSONArray("setups");
+        JSONObject d = new JSONObject(get(DATA + "?t=" + System.currentTimeMillis()));
+        JSONArray a = d.getJSONArray("setups"), e = d.getJSONArray("early");
+        int main = a.length(), more = 0;
+        for (int i = 0; i < e.length(); i++) a.put(e.getJSONObject(i));
         SharedPreferences p = prefs(c);
         Set<String> seen = new HashSet<>(p.getStringSet("seen", new HashSet<String>())), keep = new HashSet<>();
         boolean first = !p.contains("seen");
@@ -84,15 +87,18 @@ final class Alerts {
         int shown = 0;
         for (int i = 0; i < a.length(); i++) {
             JSONObject s = a.getJSONObject(i);
-            String key = s.getString("id") + "|" + s.getString("stage");
+            boolean early = i >= main;
+            String key = s.getString("id") + "|" + (early ? "EARLY" : s.getString("stage"));
             keep.add(key);
-            boolean bounce = s.getString("stage").equals("BOUNCE");
+            boolean bounce = !early && s.getString("stage").equals("BOUNCE");
             long ts = bounce ? s.getLong("bounce_ts") : s.getLong("touch_ts");
             // ts is the candle's open time, so a candle that has just closed is one hour old
             if (first || seen.contains(key) || now - ts > 5 * HOUR || s.optBoolean("closed")) continue;
-            if (!p.getBoolean(bounce ? "bounce" : "touch", true) || !p.getBoolean(s.getString("kind").equals("RETEST") ? "retest" : "pullback", true)) continue;
-            if (shown++ < 8) show(c, s, bounce);
+            if (early && !p.getBoolean("early", true)) continue;
+            if (!early && !p.getBoolean(bounce ? "bounce" : "touch", true) || !early && !p.getBoolean(s.getString("kind").equals("RETEST") ? "retest" : "pullback", true)) continue;
+            if (shown++ < 10) show(c, s, bounce); else more++;
         }
+        if (more > 0) post(c, 8, more + " more setups this hour", "Open Ricochet to see them all.", null, null);
         p.edit().putStringSet("seen", keep).apply();
     }
 
@@ -116,7 +122,7 @@ final class Alerts {
 
     static void show(Context c, JSONObject s, boolean bounce) throws Exception {
         String base = s.getString("base"), what = s.getString("kind").equals("RETEST") ? "MA33 retest" : s.getInt("tier") + "%+ pump back at MA33";
-        String title = base + "/USDT " + (bounce ? "bounced off MA33" : "is touching MA33");
+        String title = (s.optBoolean("early") ? "Early: " : "") + base + "/USDT " + (bounce ? "bounced off MA33" : "is touching MA33");
         String text = what + ". Entry " + f(s.getDouble("entry")) + ", stop " + f(s.getDouble("stop")) + ", T1 " + f(s.getDouble("t1"));
         Bitmap b = null;
         try { b = chart(new JSONArray(get(KLINES + base + "USDT")), s.getLong("touch_ts")); } catch (Throwable ignored) { }

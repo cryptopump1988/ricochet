@@ -5,6 +5,8 @@ Finds MA8 / MA33 setups on the 1-hour chart of Binance Spot's top 15 gainers and
 - **MA33 retest**: MA8 crosses above MA33 after a downtrend, price runs up, comes back and touches MA33.
 - **Big pump back at MA33**: after a 50%, 100% or 150% pump, the first time price comes down to MA33. Coins stay tracked for 7 days after leaving the top 15.
 
+Coins outside the top 15 that make the same retest are listed under **Early** and send one alert at the touch.
+
 Each setup has two stages: touching MA33, then bounce confirmed (an hourly candle closes green, back above MA33).
 
 | Part | Where |
