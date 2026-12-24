@@ -122,7 +122,7 @@ async function loadChart(first){
   const p = cl[cl.length-1]; $('#cp').textContent = fmt(p); const n = Math.round(86400 / IV[tf]); if (k.length > n){ const g = (p / cl[cl.length-1-n] - 1) * 100; $('#cc').textContent = pct(g); $('#cc').className = cls(g); }
 }
 function open_(o){
-  cur = o; $('#ch').hidden = false; document.body.style.overflow = 'hidden'; if (!chart) make(); tf = '1h'; tfs();
+  cur = o; $('#sh').hidden = true; $('#ch').hidden = false; document.body.style.overflow = 'hidden'; if (!chart) make(); tf = '1h'; tfs();
   $('#cs').innerHTML = `${esc(o.base)}<i>/USDT</i>`; $('#cm').textContent = o.m === 'fut' ? 'Binance Futures' : 'Binance Spot'; $('#cp').textContent = $('#cc').textContent = $('#l8').textContent = $('#l33').textContent = ''; kk = []; [cd, s8, s33, vol].forEach(x => x.setData([]));
   $('#info').innerHTML = o.s ? `<div class="r"><b style="font-weight:600">${name(o.s)}</b>${badge(o.s)}</div><div class="why">${why(o.s)}</div>${lv(o.s)}` : ''; $('#info').hidden = !o.s;
   $('#bb').href = o.m === 'fut' ? `https://www.binance.com/en/futures/${o.base}USDT` : `https://www.binance.com/en/trade/${o.base}_USDT?type=spot`; $('#tv').href = `https://www.tradingview.com/chart/?symbol=BINANCE:${o.base}USDT${o.m === 'fut' ? '.P' : ''}&interval=60`;

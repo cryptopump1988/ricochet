@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   test:
@@ -27,3 +28,12 @@ jobs:
           print('sent' if ok else 'NOT sent: check the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets')
           sys.exit(0 if ok else 1)
           P
+      - name: Restart the scanner so it uses these Telegram details
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for s in in_progress queued pending; do
+            for id in $(gh run list --workflow scan.yml --status $s --json databaseId -q '.[].databaseId'); do gh run cancel $id || true; done
+          done
+          sleep 20
+          gh workflow run scan.yml --ref main
