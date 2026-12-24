@@ -1,0 +1,59 @@
+    NotificationRecord(0x0dcde5d9: pkg=com.ricochet.app user=UserHandle{0} id=-228515247 tag=null importance=4 key=0|com.ricochet.app|-228515247|null|10192: Notification(channel=tf60 shortcut=null contentView=null vibrate=[0,400,150,400] sound=android.resource://com.ricochet.app/2130968577 defaults=0x0 flags=0x10 color=0xfff0b90b groupKey=s-228515247 vis=PRIVATE))
+      uid=10192 userId=0
+      opPkg=com.ricochet.app
+      icon=Icon(typ=RESOURCE pkg=com.ricochet.app id=0x7f020001)
+      flags=0x10
+      originalFlags=0x10
+      pri=1
+      key=0|com.ricochet.app|-228515247|null|10192
+      seen=true
+      groupKey=0|com.ricochet.app|g:s-228515247
+      notification=
+            fullscreenIntent=null
+            contentIntent=PendingIntent{b892b9e: PendingIntentRecord{c7b3978 com.ricochet.app startActivity (allowlist: 16cafae:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=null
+            number=0
+            groupAlertBehavior=0
+            when=1798097120457
+            tickerText=null
+            vis=0
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0xfff0b90b
+            timeout=unknown
+            extras={
+                android.title=String (1 hour: HOME/USDT is touching MA33)
+                android.reduced.images=Boolean (true)
+                android.template=String (android.app.Notification$BigPictureStyle)
+                android.text=String (150%+ pump back at MA33. Entry 0.007890, stop 0.007504, T1 0.008276)
+--
+    NotificationRecord(0x05d83950: pkg=com.ricochet.app user=UserHandle{0} id=511463271 tag=null importance=4 key=0|com.ricochet.app|511463271|null|10192: Notification(channel=tf15 shortcut=null contentView=null vibrate=[0,90,70,90] sound=android.resource://com.ricochet.app/2130968576 defaults=0x0 flags=0x10 color=0xfff0b90b groupKey=s511463271 vis=PRIVATE))
+      uid=10192 userId=0
+      opPkg=com.ricochet.app
+      icon=Icon(typ=RESOURCE pkg=com.ricochet.app id=0x7f020001)
+      flags=0x10
+      originalFlags=0x10
+      pri=1
+      key=0|com.ricochet.app|511463271|null|10192
+      seen=true
+      groupKey=0|com.ricochet.app|g:s511463271
+      notification=
+            fullscreenIntent=null
+            contentIntent=PendingIntent{266f749: PendingIntentRecord{b3eb944 com.ricochet.app startActivity (allowlist: 16cafae:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=null
+            number=0
+            groupAlertBehavior=0
+            when=1798097110562
+            tickerText=null
+            vis=0
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0xfff0b90b
+            timeout=unknown
+            extras={
+                android.title=String (15 min: DIA/USDT is touching MA33)
+                android.reduced.images=Boolean (true)
+                android.template=String (android.app.Notification$BigPictureStyle)
+                android.text=String (100%+ pump back at MA33. Entry 0.2110, stop 0.2046, T1 0.2174)

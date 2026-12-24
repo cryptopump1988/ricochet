@@ -1,0 +1,9 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.ricochet.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.ricochet.app/.MainActivity
+TotalTime: 6083
+WaitTime: 6232
+Complete

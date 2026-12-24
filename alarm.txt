@@ -1,0 +1,10 @@
+    RTC_WAKEUP #11: Alarm{6dd2f28 type 0 origWhen 1798097460000 whenElapsed 439414 com.ricochet.app}
+      tag=*walarm*:com.ricochet.app/.Tick
+      type=RTC_WAKEUP origWhen=2026-12-24 07:31:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+5m11s17ms app_standby=-1m13s511ms device_idle=-- battery_saver=-1m13s511ms tare=-1m13s511ms
+      whenElapsed=+5m11s17ms maxWhenElapsed=+5m11s17ms
+      operation=PendingIntent{17b7441: PendingIntentRecord{a427de6 com.ricochet.app broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #12: Alarm{68fdf27 type 2 origWhen 631992 whenElapsed 631992 android}
+      tag=*walarm*:DeviceIdleController.motion
+      type=ELAPSED_WAKEUP origWhen=+8m23s595ms window=+1m0s0ms repeatInterval=0 count=0 flags=0x8
