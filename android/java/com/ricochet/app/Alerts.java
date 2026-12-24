@@ -165,6 +165,7 @@ final class Alerts {
         PendingIntent pi = PendingIntent.getActivity(c, id, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder n = new Notification.Builder(c).setSmallIcon(R.drawable.ic_stat).setColor(0xFFF0B90B).setContentTitle(title)
                 .setContentText(text).setAutoCancel(true).setContentIntent(pi).setShowWhen(true).setPriority(Notification.PRIORITY_HIGH)
+                .setGroup("s" + id)   // its own group, so Android never folds alerts together and each tap opens its chart
                 .setSound(tone(c, tf), AUDIO).setVibrate(vibration(tf));
         if (b != null) n.setLargeIcon(b).setStyle(new Notification.BigPictureStyle().bigPicture(b).setSummaryText(text));
         else n.setStyle(new Notification.BigTextStyle().bigText(text));
