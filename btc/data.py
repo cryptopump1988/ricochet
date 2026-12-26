@@ -12,7 +12,8 @@ import requests
 S = requests.Session()
 S.headers['User-Agent'] = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36'
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-FEEDS = [('CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'),
+FEEDS = [('Decrypt', 'https://decrypt.co/feed'),
+         ('Bitcoin Magazine', 'https://bitcoinmagazine.com/feed'),
          ('Cointelegraph', 'https://cointelegraph.com/rss/tag/bitcoin'),
          ('Federal Reserve', 'https://www.federalreserve.gov/feeds/press_monetary.xml')]
 
@@ -69,11 +70,27 @@ def open_interest():
     return dict(usd=now, chg=(now / ago - 1) * 100)
 
 
-def macro(sym):
-    r = js(f'https://query1.finance.yahoo.com/v8/finance/chart/{sym}', range='10d', interval='1d')['chart']['result'][0]
-    p = [(t, c) for t, c in zip(r['timestamp'], r['indicators']['quote'][0]['close']) if c]
-    (_, a), (t, b) = p[-2:]
-    return dict(last=b, prev=a, chg=(b / a - 1) * 100, day=dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime('%d %b'))
+def fred(series):
+    """St. Louis Fed daily series: last two published values."""
+    start = (dt.date.today() - dt.timedelta(days=21)).isoformat()
+    r = S.get('https://fred.stlouisfed.org/graph/fredgraph.csv', params=dict(id=series, cosd=start), timeout=40)
+    r.raise_for_status()
+    p = [l.split(',') for l in r.text.strip().splitlines()[1:]]
+    p = [(d, float(v)) for d, v in p if v not in ('', '.')]
+    return pair(p)
+
+
+def eurusd():
+    """ECB daily reference rate, used as the dollar gauge."""
+    r = S.get('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml', timeout=40)
+    r.raise_for_status()
+    p = re.findall(r'time="([\d-]+)".*?currency="USD" rate="([\d.]+)"', r.text, re.S)
+    return pair([(d, float(v)) for d, v in sorted(p)])
+
+
+def pair(p):
+    (_, a), (d, b) = p[-2:]
+    return dict(last=b, prev=a, chg=(b / a - 1) * 100, day=dt.date.fromisoformat(d).strftime('%d %b'))
 
 
 def events(now):
@@ -103,7 +120,7 @@ def news(now):
                 if when.tzinfo is None:
                     when = when.replace(tzinfo=dt.timezone.utc)
                 link = (i.findtext('link') or '').strip().split('?')[0]
-                if now - when < dt.timedelta(hours=24) and KEY.search(title) and not SKIP.search(title) and link.startswith('https://'):
+                if now - when < dt.timedelta(hours=24) and KEY.search(title) and not SKIP.search(title) and link.startswith('https://') and '/magazine/' not in link:
                     items.append(dict(src=src, title=title, link=link, t=when,
                                       s=2 * bool(re.search(r'bitcoin|btc', title, re.I)) + 2 * (src == 'Federal Reserve')
                                         + bool(re.search(r'etf|fed|fomc|inflation|cpi', title, re.I))))

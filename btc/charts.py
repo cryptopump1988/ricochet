@@ -34,6 +34,7 @@ def tradingview():
     px = plt.imread(io.BytesIO(img))[..., :3]
     mid = px[200:900, 100:1700]
     if (mid.max(-1) - mid.min(-1) > .25).mean() < .004:   # no coloured candles = the chart did not load
+        open('out/tv_rejected.png', 'wb').write(img)
         raise RuntimeError('TradingView chart came out empty')
     return img
 

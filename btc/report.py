@@ -20,8 +20,8 @@ pct = lambda v: f'{v:+.1f}%'
 def fundamentals(now):
     s = data.safe
     return dict(fng=s('fear & greed', data.fear_greed), fund=s('funding', data.funding), oi=s('open interest', data.open_interest),
-                dxy=s('dollar index', lambda: data.macro('DX-Y.NYB')), y10=s('US 10Y', lambda: data.macro('^TNX')),
-                spx=s('S&P 500', lambda: data.macro('^GSPC')), ev=s('calendar', lambda: data.events(now)), news=data.news(now))
+                eur=s('EUR/USD', data.eurusd), y10=s('US 10Y', lambda: data.fred('DGS10')),
+                spx=s('S&P 500', lambda: data.fred('SP500')), ev=s('calendar', lambda: data.events(now)), news=data.news(now))
 
 
 def technical_lines(a):
@@ -30,7 +30,8 @@ def technical_lines(a):
     mac = 'positive' if a['hist'] > 0 else 'negative'
     mom = 'building' if abs(a['hist']) > abs(a['hist_prev']) else 'fading'
     zone = 'overbought' if a['r4'] >= 70 else 'oversold' if a['r4'] <= 30 else 'strong' if a['r4'] > 55 else 'weak' if a['r4'] < 45 else 'neutral'
-    return [f"4H trend: MA8 {usd(a['m8'])} is {side(a['m8'], a['m33'])} MA33 {usd(a['m33'])}, and price is {side(a['price'], a['m33'])} MA33",
+    return [f"1H trend: MA8 {usd(a['h8'])} is {side(a['h8'], a['h33'])} MA33 {usd(a['h33'])}, and price is {side(a['price'], a['h33'])} MA33",
+            f"4H trend: MA8 {usd(a['m8'])} is {side(a['m8'], a['m33'])} MA33 {usd(a['m33'])}, and price is {side(a['price'], a['m33'])} MA33",
             f"4H structure: {a['structure']}",
             f"Supertrend (10,3) 4H: {'green' if v['supertrend'] > 0 else 'red'}",
             f"RSI: {a['r4']:.0f} on 4H ({zone}), {a['rd']:.0f} on daily",
@@ -53,10 +54,11 @@ def fundamental_lines(f):
         s += (r < -.005) - (r > .03)
     if f['oi']:
         out.append(f"Open interest (OKX): ${f['oi']['usd'] / 1e9:.2f}B, {pct(f['oi']['chg'])} in 24h")
-    if f['dxy']:
-        d = f['dxy']
-        out.append(f"Dollar index: {d['last']:.2f} ({d['chg']:+.2f}%, {d['day']} close)")
-        s += (d['chg'] <= -.3) - (d['chg'] >= .3)
+    if f['eur']:
+        d = f['eur']
+        t = 'dollar weaker' if d['chg'] >= .1 else 'dollar stronger' if d['chg'] <= -.1 else 'dollar flat'
+        out.append(f"EUR/USD: {d['last']:.4f} ({d['chg']:+.2f}%, ECB {d['day']}), {t}")
+        s += (d['chg'] >= .4) - (d['chg'] <= -.4)
     if f['y10']:
         y = f['y10']
         bp = (y['last'] - y['prev']) * 100
@@ -138,10 +140,10 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     h1, h4, d1, t = data.candles('1h'), data.candles('4h'), data.candles('1d'), data.ticker()
     a = analyse(h1, h4, d1, float(t['lastPrice']))
+    os.makedirs('out', exist_ok=True)
     text = build(a, fundamentals(now), t, now)
     tv = data.safe('TradingView picture', charts.tradingview)
     lv = charts.levels(h1, a, f'{now.astimezone(data.IST):%d %b %Y}')
-    os.makedirs('out', exist_ok=True)
     open('out/report.html.txt', 'w').write(text)
     open('out/levels.png', 'wb').write(lv)
     if tv:

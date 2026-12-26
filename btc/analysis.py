@@ -104,6 +104,7 @@ def analyse(h1, h4, d1, price):
     c4, c1, cd = h4[:, 4], h1[:, 4], d1[:, 4]
     A = float(atr(h4)[-1])
     m8, m33 = sma(c4, 8)[-1], sma(c4, 33)[-1]
+    h8, h33 = sma(c1, 8)[-1], sma(c1, 33)[-1]
     d33, d200 = sma(cd, 33)[-1], sma(cd, 200)[-1]
     macd = ema(c4, 12) - ema(c4, 26)
     hist = macd - ema(macd, 9)
@@ -111,11 +112,11 @@ def analyse(h1, h4, d1, price):
     st = int(supertrend(h4)[-1])
     s, stxt = structure(h4)
     sg = lambda b: 1 if b else -1
-    votes = dict(ma_cross=sg(m8 > m33), price_ma33=sg(price > m33), supertrend=st, structure=s,
+    votes = dict(h1=1 if price > h33 and h8 > h33 else -1 if price < h33 and h8 < h33 else 0, ma_cross=sg(m8 > m33), price_ma33=sg(price > m33), supertrend=st, structure=s,
                  macd=sg(hist[-1] > 0), daily=sg(price > d33), rsi=1 if r4 > 55 else -1 if r4 < 45 else 0)
     score = sum(votes.values())
     sup, res = levels(h1, h4, d1, price, A * .35)
     vol = d1[-1, 5] / d1[-21:-1, 5].mean() - 1
-    return dict(price=price, atr=A, m8=m8, m33=m33, d33=d33, d200=d200, hist=hist[-1], hist_prev=hist[-2], r4=r4, r1=r1, rd=rd,
+    return dict(price=price, atr=A, m8=m8, m33=m33, h8=h8, h33=h33, d33=d33, d200=d200, hist=hist[-1], hist_prev=hist[-2], r4=r4, r1=r1, rd=rd,
                 st=st, structure=stxt, votes=votes, score=score, n=len(votes), sup=sup, res=res, vol=vol * 100,
                 pdh=d1[-1, 2], pdl=d1[-1, 3], bias='Bullish' if score >= 3 else 'Bearish' if score <= -3 else 'Neutral')
