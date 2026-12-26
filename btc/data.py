@@ -1,7 +1,9 @@
 """Free, key-less data for the daily Bitcoin report. Every source is optional except the candles."""
+import csv
 import datetime as dt
 import email.utils
 import html
+import io
 import re
 import time
 import xml.etree.ElementTree as ET
@@ -70,14 +72,24 @@ def open_interest():
     return dict(usd=now, chg=(now / ago - 1) * 100)
 
 
-def fred(series):
-    """St. Louis Fed daily series: last two published values."""
-    start = (dt.date.today() - dt.timedelta(days=21)).isoformat()
-    r = S.get('https://fred.stlouisfed.org/graph/fredgraph.csv', params=dict(id=series, cosd=start), timeout=40)
-    r.raise_for_status()
-    p = [l.split(',') for l in r.text.strip().splitlines()[1:]]
-    p = [(d, float(v)) for d, v in p if v not in ('', '.')]
-    return pair(p)
+def us10y():
+    """US Treasury daily par yield curve."""
+    rows = []
+    y = dt.date.today().year
+    for yr in (y - 1, y) if dt.date.today().month == 1 else (y,):
+        r = S.get(f'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{yr}/all',
+                  params=dict(type='daily_treasury_yield_curve', field_tdr_date_value=yr, _format='csv'), timeout=40)
+        r.raise_for_status()
+        for d in csv.DictReader(io.StringIO(r.text)):
+            if d.get('10 Yr'):
+                rows.append((dt.datetime.strptime(d['Date'], '%m/%d/%Y').date().isoformat(), float(d['10 Yr'])))
+    return pair(sorted(rows))
+
+
+def spx():
+    """S&P 500 daily closes from Cboe."""
+    d = js('https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/_SPX.json')['data']
+    return pair([(x['date'][:10], float(x['close'])) for x in d[-5:]])
 
 
 def eurusd():
@@ -120,7 +132,7 @@ def news(now):
                 if when.tzinfo is None:
                     when = when.replace(tzinfo=dt.timezone.utc)
                 link = (i.findtext('link') or '').strip().split('?')[0]
-                if now - when < dt.timedelta(hours=24) and KEY.search(title) and not SKIP.search(title) and link.startswith('https://') and '/magazine/' not in link:
+                if now - when < dt.timedelta(hours=24) and KEY.search(title) and not SKIP.search(title) and link.startswith('https://') and not re.search('/(magazine|videos)/', link):
                     items.append(dict(src=src, title=title, link=link, t=when,
                                       s=2 * bool(re.search(r'bitcoin|btc', title, re.I)) + 2 * (src == 'Federal Reserve')
                                         + bool(re.search(r'etf|fed|fomc|inflation|cpi', title, re.I))))

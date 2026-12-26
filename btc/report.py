@@ -20,8 +20,8 @@ pct = lambda v: f'{v:+.1f}%'
 def fundamentals(now):
     s = data.safe
     return dict(fng=s('fear & greed', data.fear_greed), fund=s('funding', data.funding), oi=s('open interest', data.open_interest),
-                eur=s('EUR/USD', data.eurusd), y10=s('US 10Y', lambda: data.fred('DGS10')),
-                spx=s('S&P 500', lambda: data.fred('SP500')), ev=s('calendar', lambda: data.events(now)), news=data.news(now))
+                eur=s('EUR/USD', data.eurusd), y10=s('US 10Y', data.us10y),
+                spx=s('S&P 500', data.spx), ev=s('calendar', lambda: data.events(now)), news=data.news(now))
 
 
 def technical_lines(a):

@@ -12,7 +12,7 @@ from analysis import sma
 PAGE = """<!doctype html><body style="margin:0;background:#000"><div class="tradingview-widget-container" style="width:1280px;height:900px">
 <div class="tradingview-widget-container__widget" style="height:100%%;width:100%%"></div>
 <script src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>%s</script></div></body>"""
-CFG = dict(autosize=True, symbol='BINANCE:BTCUSDT', interval='240', timezone='Asia/Kolkata', theme='dark', style='1', locale='en',
+CFG = dict(width=1280, height=900, hide_top_toolbar=True, hide_volume=True, symbol='BINANCE:BTCUSDT', interval='240', timezone='Asia/Kolkata', theme='dark', style='1', locale='en',
            backgroundColor='#0b0e11', gridColor='rgba(255,255,255,0.05)', hide_side_toolbar=True, allow_symbol_change=False,
            save_image=False, support_host='https://www.tradingview.com',
            studies=[dict(id='MASimple@tv-basicstudies', inputs=dict(length=8)),
