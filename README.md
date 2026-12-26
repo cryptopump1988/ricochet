@@ -20,3 +20,7 @@ Each setup has two stages: touching MA33, then bounce confirmed (a candle closes
 Telegram needs two repository secrets: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Optional `TELEGRAM_CHAT_ID_15M` sends 15-minute alerts to a second chat, so it can have its own tone. The **Telegram test** workflow sends one sample.
 
 Not financial advice. In a 200-day test about half of these setups reached the first target before the stop.
+
+## Bitcoin daily
+
+`btc/` builds a short-term BTC report (technical, fundamental, levels, a TradingView chart and a levels chart) and sends it to the same Telegram chat every day at 7:47 AM IST. Run the **Bitcoin daily** workflow to send one now.

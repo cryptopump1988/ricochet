@@ -20,8 +20,7 @@ pct = lambda v: f'{v:+.1f}%'
 def fundamentals(now):
     s = data.safe
     return dict(fng=s('fear & greed', data.fear_greed), fund=s('funding', data.funding), oi=s('open interest', data.open_interest),
-                eur=s('EUR/USD', data.eurusd), y10=s('US 10Y', data.us10y),
-                spx=s('S&P 500', data.spx), ev=s('calendar', lambda: data.events(now)), news=data.news(now))
+                eur=s('EUR/USD', data.eurusd), y10=s('US 10Y', data.us10y), ev=s('calendar', lambda: data.events(now)), news=data.news(now))
 
 
 def technical_lines(a):
@@ -64,10 +63,6 @@ def fundamental_lines(f):
         bp = (y['last'] - y['prev']) * 100
         out.append(f"US 10-year yield: {y['last']:.2f}% ({bp:+.0f} bp, {y['day']} close)")
         s += (bp <= -5) - (bp >= 5)
-    if f['spx']:
-        x = f['spx']
-        out.append(f"S&amp;P 500: {x['last']:,.0f} ({x['chg']:+.2f}%, {x['day']} close)")
-        s += (x['chg'] >= .7) - (x['chg'] <= -.7)
     return out, s, 'no data today' if not out else 'Supportive' if s >= 2 else 'Against BTC' if s <= -2 else 'Mixed'
 
 
@@ -102,7 +97,10 @@ def build(a, f, t, now):
     if f['ev'] is not None:
         ev = [f"{x['t']:%a %I:%M %p} IST: {e(x['title'])}" + (f" (forecast {e(x['fc'])}, previous {e(x['pv'])})" if x['fc'] and x['pv'] else '')
               for x in f['ev'][:5]]
-        m.append('<b>US DATA, NEXT 48H</b>\n' + (bl(ev) if ev else 'No high-impact release on this week\'s calendar.'))
+        m.append('<b>US DATA, NEXT 48H</b>\n' + (bl(ev) if ev else 'No high-impact release listed' +
+                 (' for this week. Next week\'s list opens on Sunday.' if ist.weekday() in (4, 5) else '.')))
+    else:
+        m.append('<b>US DATA, NEXT 48H</b>\nCalendar did not load today. Check it before trading.')
     if f['news']:
         m.append('<b>NEWS, LAST 24H</b>\n' + bl([f"<a href=\"{e(n['link'])}\">{e(n['title'])}</a> ({n['src']})" for n in f['news']]))
     m.append('<i>Rule-based read of market data, not financial advice.</i>')
@@ -152,7 +150,8 @@ def main():
     if '--no-send' in sys.argv:
         return
     if not os.environ.get('TELEGRAM_BOT_TOKEN') or not os.environ.get('TELEGRAM_CHAT_ID'):
-        sys.exit('NOT SENT: add the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets')
+        print('::warning::NOT SENT: add the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets')
+        return
     if not send(text, [p for p in (tv, lv) if p]):
         sys.exit('NOT SENT: see the telegram line above')
     print('SENT')

@@ -86,12 +86,6 @@ def us10y():
     return pair(sorted(rows))
 
 
-def spx():
-    """S&P 500 daily closes from Cboe."""
-    d = js('https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/_SPX.json')['data']
-    return pair([(x['date'][:10], float(x['close'])) for x in d[-5:]])
-
-
 def eurusd():
     """ECB daily reference rate, used as the dollar gauge."""
     r = S.get('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml', timeout=40)

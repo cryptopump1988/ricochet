@@ -16,7 +16,7 @@ CFG = dict(width=1280, height=900, hide_top_toolbar=True, hide_volume=True, symb
            backgroundColor='#0b0e11', gridColor='rgba(255,255,255,0.05)', hide_side_toolbar=True, allow_symbol_change=False,
            save_image=False, support_host='https://www.tradingview.com',
            studies=[dict(id='MASimple@tv-basicstudies', inputs=dict(length=8)),
-                    dict(id='MASimple@tv-basicstudies', inputs=dict(length=33)), 'RSI@tv-basicstudies'])
+                    dict(id='MASimple@tv-basicstudies', inputs=dict(length=33))])
 
 
 def tradingview():
