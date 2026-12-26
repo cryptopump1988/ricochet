@@ -1,0 +1,33 @@
+name: Bitcoin daily
+
+on:
+  schedule:
+    - cron: "17 2 * * *"      # 7:47 AM IST
+  workflow_dispatch:
+  push:
+    branches: [btc-daily]     # test runs: build the report, save the pictures, send nothing
+
+permissions:
+  contents: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt playwright && playwright install --with-deps chromium
+      - name: Build and send the report
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -u btc/report.py ${{ github.event_name == 'push' && '--no-send' || '' }}
+      - name: Save the test pictures
+        if: github.event_name == 'push'
+        run: |
+          cd out && git init -q -b btc-preview && git add -A
+          git -c user.name=ricochet -c user.email=ricochet@users.noreply.github.com commit -qm preview
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" btc-preview

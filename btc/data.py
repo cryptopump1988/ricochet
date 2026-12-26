@@ -1,0 +1,119 @@
+"""Free, key-less data for the daily Bitcoin report. Every source is optional except the candles."""
+import datetime as dt
+import email.utils
+import html
+import re
+import time
+import xml.etree.ElementTree as ET
+
+import numpy as np
+import requests
+
+S = requests.Session()
+S.headers['User-Agent'] = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36'
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+FEEDS = [('CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'),
+         ('Cointelegraph', 'https://cointelegraph.com/rss/tag/bitcoin'),
+         ('Federal Reserve', 'https://www.federalreserve.gov/feeds/press_monetary.xml')]
+
+
+def js(url, **q):
+    r = S.get(url, params=q, timeout=25)
+    r.raise_for_status()
+    return r.json()
+
+
+def safe(name, fn):
+    for a in range(2):
+        try:
+            v = fn()
+            print('ok  ', name, flush=True)
+            return v
+        except Exception as e:
+            err = type(e).__name__ + ' ' + str(e)[:140]
+            time.sleep(2)
+    print('MISS', name, err, flush=True)
+    return None
+
+
+def candles(tf, n=500):
+    """Closed candles only: time(ms), open, high, low, close, quote volume."""
+    for a in range(5):
+        try:
+            j = js('https://data-api.binance.vision/api/v3/klines', symbol='BTCUSDT', interval=tf, limit=n + 1)
+            now = time.time() * 1000
+            return np.array([[float(c[i]) for i in (0, 1, 2, 3, 4, 7)] for c in j if c[6] < now])
+        except requests.RequestException:
+            time.sleep(2 + 3 * a)
+    raise SystemExit('Binance candles unavailable')
+
+
+def ticker():
+    return js('https://data-api.binance.vision/api/v3/ticker/24hr', symbol='BTCUSDT')
+
+
+def fear_greed():
+    d = js('https://api.alternative.me/fng/', limit=8)['data']
+    return dict(now=int(d[0]['value']), label=d[0]['value_classification'], prev=int(d[1]['value']), week=int(d[7]['value']))
+
+
+def funding():
+    d = js('https://www.okx.com/api/v5/public/funding-rate', instId='BTC-USDT-SWAP')['data'][0]
+    return float(d['fundingRate']) * 100
+
+
+def open_interest():
+    """OKX BTC futures + swaps open interest in USD: latest and 24h change."""
+    d = js('https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume', ccy='BTC', period='1H')['data']
+    now, ago = float(d[0][1]), float(d[24][1])
+    return dict(usd=now, chg=(now / ago - 1) * 100)
+
+
+def macro(sym):
+    r = js(f'https://query1.finance.yahoo.com/v8/finance/chart/{sym}', range='10d', interval='1d')['chart']['result'][0]
+    p = [(t, c) for t, c in zip(r['timestamp'], r['indicators']['quote'][0]['close']) if c]
+    (_, a), (t, b) = p[-2:]
+    return dict(last=b, prev=a, chg=(b / a - 1) * 100, day=dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime('%d %b'))
+
+
+def events(now):
+    """High-impact US releases in the next 48 hours."""
+    out = []
+    for e in js('https://nfs.faireconomy.media/ff_calendar_thisweek.json'):
+        if e['country'] == 'USD' and e['impact'] == 'High':
+            t = dt.datetime.fromisoformat(e['date'])
+            if now <= t <= now + dt.timedelta(hours=48):
+                out.append(dict(t=t.astimezone(IST), title=e['title'], fc=e.get('forecast'), pv=e.get('previous')))
+    return sorted(out, key=lambda e: e['t'])
+
+
+KEY = re.compile(r'\b(bitcoin|btc|etfs?|fed|fomc|powell|rate cut|rate hike|inflation|cpi|strategy|miners?|treasury|tariffs?|sec)\b', re.I)
+SKIP = re.compile(r'price prediction|sponsored|podcast|how to|best \w+ (coins|wallets)|newsletter', re.I)
+
+
+def news(now):
+    items = []
+    for src, url in FEEDS:
+        def one():
+            r = S.get(url, timeout=25)
+            r.raise_for_status()
+            for i in ET.fromstring(r.content).iter('item'):
+                title = html.unescape((i.findtext('title') or '').strip())
+                when = email.utils.parsedate_to_datetime(i.findtext('pubDate'))
+                if when.tzinfo is None:
+                    when = when.replace(tzinfo=dt.timezone.utc)
+                link = (i.findtext('link') or '').strip().split('?')[0]
+                if now - when < dt.timedelta(hours=24) and KEY.search(title) and not SKIP.search(title) and link.startswith('https://'):
+                    items.append(dict(src=src, title=title, link=link, t=when,
+                                      s=2 * bool(re.search(r'bitcoin|btc', title, re.I)) + 2 * (src == 'Federal Reserve')
+                                        + bool(re.search(r'etf|fed|fomc|inflation|cpi', title, re.I))))
+            return True
+        safe('news ' + src, one)
+    out, seen = [], []
+    for i in sorted(items, key=lambda i: (-i['s'], -i['t'].timestamp())):
+        w = set(re.findall(r'[a-z]{4,}', i['title'].lower())) - {'bitcoin'}
+        if any(len(w & o) >= 3 for o in seen) or sum(o['src'] == i['src'] for o in out) >= 3:
+            continue
+        out.append(i)
+        seen.append(w)
+    return out[:4]
