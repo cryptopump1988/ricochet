@@ -4,9 +4,14 @@ on:
   schedule:
     - cron: "17 2 * * *"      # 7:47 AM IST
   workflow_dispatch:
+    inputs:
+      telegram:
+        description: Also send it to Telegram
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   report:
@@ -22,4 +27,11 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -u btc/report.py
+        run: python -u btc/report.py ${{ github.event_name == 'workflow_dispatch' && !inputs.telegram && '--no-send' || '' }}
+      - name: Publish the PDF and chart to the btc-report branch
+        if: always()
+        run: |
+          test -f out/date.txt || exit 0
+          cd out && git init -q -b btc-report && git add -A
+          git -c user.name=ricochet -c user.email=ricochet@users.noreply.github.com commit -qm "Bitcoin report $(cat date.txt)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" btc-report

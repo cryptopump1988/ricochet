@@ -1,6 +1,7 @@
 """Daily short-term Bitcoin report: technical + fundamental, sent to Telegram with a TradingView chart."""
 import datetime as dt
 import html
+import io
 import json
 import os
 import sys
@@ -10,6 +11,7 @@ import requests
 
 import charts
 import data
+import pdf
 from analysis import analyse
 
 e = html.escape
@@ -104,7 +106,7 @@ def build(a, f, t, now):
     if f['news']:
         m.append('<b>NEWS, LAST 24H</b>\n' + bl([f"<a href=\"{e(n['link'])}\">{e(n['title'])}</a> ({n['src']})" for n in f['news']]))
     m.append('<i>Rule-based read of market data, not financial advice.</i>')
-    return '\n\n'.join(m)
+    return m
 
 
 def tg(method, **kw):
@@ -139,13 +141,19 @@ def main():
     h1, h4, d1, t = data.candles('1h'), data.candles('4h'), data.candles('1d'), data.ticker()
     a = analyse(h1, h4, d1, float(t['lastPrice']))
     os.makedirs('out', exist_ok=True)
-    text = build(a, fundamentals(now), t, now)
+    parts = build(a, fundamentals(now), t, now)
+    text = '\n\n'.join(parts)
     tv = data.safe('TradingView picture', charts.tradingview)
     lv = charts.levels(h1, a, f'{now.astimezone(data.IST):%d %b %Y}')
     open('out/report.html.txt', 'w').write(text)
     open('out/levels.png', 'wb').write(lv)
     if tv:
         open('out/tradingview.png', 'wb').write(tv)
+    from PIL import Image
+    Image.open(io.BytesIO(tv or lv)).convert('RGB').save('out/Bitcoin chart.jpg', quality=93)
+    when = f'{now.astimezone(data.IST):%d %b %Y, %I:%M %p} IST'
+    open('out/Bitcoin daily.pdf', 'wb').write(pdf.render(pdf.html(parts, a, t, tv, lv, when)))
+    open('out/date.txt', 'w').write(f'{now.astimezone(data.IST):%Y-%m-%d}')
     print(text, f'\n[{len(text)} characters]', flush=True)
     if '--no-send' in sys.argv:
         return
