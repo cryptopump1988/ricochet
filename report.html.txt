@@ -1,0 +1,45 @@
+<b>₿ BITCOIN DAILY</b>  |  26 Dec 2026, 12:51 PM IST
+
+<b>$49,013</b>  (-1.6% 24h)
+Day range $48,741 - $50,705
+
+🟢 <b>Short-term bias (24-48h): Bullish</b>
+6 of 8 technical checks up, 2 down. Fundamentals: mixed.
+Buyers have control while $48,850 holds. A 1H close below it ends this view.
+
+<b>LEVELS</b>
+R2 $50,700
+R1 $49,600
+S1 $48,850
+S2 $47,450
+Normal 4H move (ATR): $1,018
+
+<b>SCENARIOS</b>
+📈 1H close above $49,600: opens $50,700. Fails back below $49,100.
+📉 1H close below $48,850: opens $47,450. Fails back above $49,350.
+
+<b>TECHNICAL</b>
+• 1H trend: MA8 $49,432 is below MA33 $49,613, and price is below MA33
+• 4H trend: MA8 $49,578 is above MA33 $47,285, and price is above MA33
+• 4H structure: higher highs and higher lows
+• Supertrend (10,3) 4H: green
+• RSI: 56 on 4H (strong), 49 on daily
+• MACD 4H: positive and fading
+• Daily: price is below the 33-day average $50,888 and below the 200-day $68,503
+• Volume yesterday: 24% below the 20-day average
+
+<b>FUNDAMENTAL</b>
+• Fear &amp; Greed: 15 (Extreme Fear); yesterday 15, a week ago 12
+• Funding (OKX): -0.0010%, no crowding
+• Open interest (OKX): $2.40B, -0.5% in 24h
+• EUR/USD: 1.0695 (+0.16%, ECB 24 Dec), dollar weaker
+• US 10-year yield: 5.04% (+1 bp, 24 Dec close)
+
+<b>US DATA, NEXT 48H</b>
+No high-impact release listed for this week. Next week's list opens on Sunday.
+
+<b>NEWS, LAST 24H</b>
+• <a href="https://cointelegraph.com/news/bitcoin-etfs-281m-christmas-reverse-weekly-losses">Bitcoin ETFs draw $282M on Christmas Eve, reversing weekly outflows</a> (Cointelegraph)
+• <a href="https://cointelegraph.com/markets/bitcoin-taps-50k-first-time-two-weeks-btc-price-santa-rally-holds">Bitcoin taps $50K for first time in 2 weeks as Santa rally holds</a> (Cointelegraph)
+
+<i>Rule-based read of market data, not financial advice.</i>
