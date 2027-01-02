@@ -1,0 +1,45 @@
+<b>₿ BITCOIN DAILY</b>  |  02 Jan 2027, 02:37 PM IST
+
+<b>$46,993</b>  (-5.0% 24h)
+Day range $46,411 - $49,657
+
+🔴 <b>Short-term bias (24-48h): Bearish</b>
+1 of 8 technical checks up, 7 down. Fundamentals: mixed.
+Sellers have control while $47,600 caps price. A 1H close above it ends this view.
+
+<b>LEVELS</b>
+R2 $48,750
+R1 $47,600
+S1 $46,500
+S2 $45,650
+Normal 4H move (ATR): $853
+
+<b>SCENARIOS</b>
+📈 1H close above $47,600: opens $48,750. Fails back below $47,150.
+📉 1H close below $46,500: opens $45,650. Fails back above $46,950.
+
+<b>TECHNICAL</b>
+• 1H trend: MA8 $47,029 is below MA33 $48,493, and price is below MA33
+• 4H trend: MA8 $48,471 is below MA33 $48,862, and price is below MA33
+• 4H structure: higher highs and higher lows
+• Supertrend (10,3) 4H: red
+• RSI: 32 on 4H (weak), 43 on daily
+• MACD 4H: negative and building
+• Daily: price is below the 33-day average $48,496 and below the 200-day $67,980
+• Volume yesterday: 25% below the 20-day average
+
+<b>FUNDAMENTAL</b>
+• Fear &amp; Greed: 12 (Extreme Fear); yesterday 19, a week ago 15
+• Funding (OKX): +0.0059%, no crowding
+• Open interest (OKX): $2.28B, -5.9% in 24h
+• EUR/USD: 1.0585 (-0.11%, ECB 31 Dec), dollar stronger
+
+<b>US DATA, NEXT 48H</b>
+No high-impact release listed for this week. Next week's list opens on Sunday.
+
+<b>NEWS, LAST 24H</b>
+• <a href="https://cointelegraph.com/news/bitcoin-etfs-2026-first-year-net-sales">US Bitcoin ETFs post first annual net outflows as investors pull $7.3B</a> (Cointelegraph)
+• <a href="https://bitcoinmagazine.com/markets/bitcoin-price-falls-below-47000-iran">Bitcoin Price Falls to $47,000 After U.S. and Israel Strike Iran</a> (Bitcoin Magazine)
+• <a href="https://decrypt.co/385838/satoshi-era-wallets-waking-up-who-moved-bitcoin-2026">Satoshi-Era Wallets Keep Waking Up. Here&#x27;s Who Moved Their Bitcoin in 2026</a> (Decrypt)
+
+<i>Rule-based read of market data, not financial advice.</i>
